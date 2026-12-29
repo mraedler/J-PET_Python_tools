@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 
 
-def get_derenzo_contrast_function(x_grid, y_grid, x_peaks, y_peaks, radii, highest_order=20, use_all_profiles=False, apply_correction=False):
+def get_derenzo_contrast_function(x_grid, y_grid, x_peaks, y_peaks, radii, k_corr, f_corr, highest_order=20, use_plateau=False, use_all_profiles=False, apply_correction=False):
     h_0 = np.linspace(-2, 2, 101)[:, np.newaxis]
     v_0 = np.zeros(h_0.shape)
     h_60, v_60 = h_0 * 0.5, h_0 * np.sqrt(3) / 2
@@ -27,6 +27,7 @@ def get_derenzo_contrast_function(x_grid, y_grid, x_peaks, y_peaks, radii, highe
         #
         hull = MultiPoint(np.stack((x_peaks[ii], y_peaks[ii]), axis=1)).convex_hull
         hull_scaled = scale(hull, 1.05, 1.05, origin='centroid')
+        # hull_scaled = scale(hull, .75, .75, origin='centroid')
         hulls.append(hull_scaled)
         hull_prepared = prep(hull_scaled)
 
@@ -47,12 +48,14 @@ def get_derenzo_contrast_function(x_grid, y_grid, x_peaks, y_peaks, radii, highe
             if (all(points_validity) or use_all_profiles) ^ invert_selection:
                 x_peaks_itp_temp.append(points_x_60)
                 y_peaks_itp_temp.append(points_y_60)
+                # pass
 
             points_x_120, points_y_120 = x_peaks[ii][jj] + h_120 * radii[ii], y_peaks[ii][jj] + v_120 * radii[ii]
             points_validity = [hull_prepared.contains(Point(x_p, y_p)) for x_p, y_p in zip(points_x_120, points_y_120)]
             if (all(points_validity) or use_all_profiles) ^ invert_selection:
                 x_peaks_itp_temp.append(points_x_120)
                 y_peaks_itp_temp.append(points_y_120)
+                # pass
 
         x_peaks_itp.append(np.hstack(x_peaks_itp_temp))
         y_peaks_itp.append(np.hstack(y_peaks_itp_temp))
@@ -65,13 +68,13 @@ def get_derenzo_contrast_function(x_grid, y_grid, x_peaks, y_peaks, radii, highe
     # correction_wave_numbers = np.load(sys.path[0] + '/Pixelated_ground_truth/correction_wave_numbers.npy')
     # correction_factors = np.load(sys.path[0] + '/Pixelated_ground_truth/correction_factors.npy')
 
-    path = "/home/martin/PycharmProjects/J-PET_Python_tools/Derenzo_phantom"
-    correction_wave_numbers = np.load(path + '/Pixelated_ground_truth/correction_wave_numbers.npy')
-    correction_factors = np.load(path + '/Pixelated_ground_truth/correction_factors.npy')
+    # path = "/home/martin/PycharmProjects/J-PET_Python_tools/Derenzo_phantom/Ground_truth_3"
+    # correction_wave_numbers = np.load(path + '/k_correction.npy')
+    # correction_factors = np.load(path + '/f_correction.npy')
 
     def derenzo_contrast_function_2d(img_2d, return_profiles=False):
         # show_interpolation_lines(x_grid, y_grid, img_2d, x_peaks_itp, y_peaks_itp)
-        return derenzo_contrast(img_2d, x_grid, y_grid, x_peaks_itp, y_peaks_itp, radii, h_0.flatten(), correction_wave_numbers, correction_factors, apply_correction=apply_correction, highest_order=highest_order, return_profiles=return_profiles)
+        return derenzo_contrast(img_2d, x_grid, y_grid, x_peaks_itp, y_peaks_itp, radii, h_0.flatten(), k_corr, f_corr, use_plateau=use_plateau, apply_correction=apply_correction, highest_order=highest_order, return_profiles=return_profiles)
 
     def derenzo_contrast_function_3d(img_3d):
 
@@ -79,7 +82,7 @@ def get_derenzo_contrast_function(x_grid, y_grid, x_peaks, y_peaks, radii, highe
 
         for ii in range(img_3d.shape[-1]):
             wave_numbers, contrast_values, contrast_errors = (
-                derenzo_contrast(img_3d[:, :, ii], x_grid, y_grid, x_peaks_itp, y_peaks_itp, radii, h_0.flatten(), correction_wave_numbers, correction_factors, apply_correction=apply_correction, highest_order=highest_order))
+                derenzo_contrast(img_3d[:, :, ii], x_grid, y_grid, x_peaks_itp, y_peaks_itp, radii, h_0.flatten(), k_corr, f_corr, use_plateau=use_plateau, apply_correction=apply_correction, highest_order=highest_order))
 
             wave_numbers_collected.append(wave_numbers)
             contrast_values_collected.append(contrast_values)
@@ -98,10 +101,12 @@ def get_derenzo_contrast_function(x_grid, y_grid, x_peaks, y_peaks, radii, highe
     return derenzo_contrast_function_2d, derenzo_contrast_function_3d
 
 
-def derenzo_contrast(img, x_grid, y_grid, x_peaks_itp, y_peaks_itp, radii, distance, correction_wave_numbers, correction_factors, apply_correction=False, highest_order=20, return_profiles=False):
+def derenzo_contrast(img, x_grid, y_grid, x_peaks_itp, y_peaks_itp, radii, distance, k_corr, f_corr, use_plateau=False, apply_correction=False, return_separately=False, highest_order=20, return_profiles=False):
     # Linear interpolator
     x, y = (x_grid[1:] + x_grid[:-1]) / 2, (y_grid[1:] + y_grid[:-1]) / 2
-    interpolator = RegularGridInterpolator((x, y), img)
+    # interpolator = RegularGridInterpolator((x, y), img, method='linear')
+    # interpolator = RegularGridInterpolator((x, y), img, method='cubic')
+    interpolator = RegularGridInterpolator((x, y), img, method='quintic')
 
     # Fourier series coefficients of an ideal box
     # It does not make sense to compare the zero frequency due to the normalization
@@ -116,14 +121,27 @@ def derenzo_contrast(img, x_grid, y_grid, x_peaks_itp, y_peaks_itp, radii, dista
     distances = []
     profiles = []
 
+    # radii_inserts = []
+    # offsets_inserts = []
+
+    plateau_selection = np.ones(distance.shape, dtype=bool)
+    plateau_selection[10:-10] = False
+    plateau_value = 0
+
     for ii in range(radii.size):
         # Get the line profiles by interpolation
         peaks = interpolator((x_peaks_itp[ii], y_peaks_itp[ii]))
+        if ii == 0 and use_plateau:
+            plateau_value = np.mean(peaks[plateau_selection, :])
+            print('Plateau value: %1.2e' % plateau_value)
         ax1 = False
         # ax1 = show_derenzo_interpolation(x_grid, y_grid, img, x_peaks_itp[ii], y_peaks_itp[ii], radii[ii], distance, peaks)
+        # fig, ax = plt.subplots()
 
         # Fourier series
-        k_n, cosine_coefficients, sine_coefficients = fourier_series(radii[ii] * distance, peaks, highest_order, ax=ax1)
+        xx = radii[ii] * distance
+        # xx = radii[ii] * distance / 0.97
+        k_n, cosine_coefficients, sine_coefficients = fourier_series(xx, peaks, highest_order, ax=ax1)
 
         distances.append(radii[ii] * distance)
         profiles.append(peaks)
@@ -134,8 +152,14 @@ def derenzo_contrast(img, x_grid, y_grid, x_peaks_itp, y_peaks_itp, radii, dista
         # Coefficient strength relative to the zero frequency (to normalize)
         # cosine_coefficients[0:1, :] is multiplied by 2 because in fourier_series it is divided by 2
         # Only include every second (nonzero) frequency
-        contrast = cosine_coefficients[1::2, :] / (cosine_coefficients[0:1, :] * 2)
+        # print(cosine_coefficients[0:1, :])
+        contrast = cosine_coefficients[1::2, :] / (2 * cosine_coefficients[0:1, :] - 2 * plateau_value)
+
         normalized_contrast = contrast / ideal_contrast
+        # normalized_contrast = contrast / 1
+
+        # radii_inserts.append(np.sqrt(x_peaks_itp[ii][50, :] ** 2 + y_peaks_itp[ii][50, :] ** 2))
+        # offsets_inserts.append(cosine_coefficients[0, :] * 2)
 
         # nn_plot = np.linspace(nn[0][0], nn[-1][0], 100)
         # plt.rcParams.update({'font.size': 24})
@@ -159,6 +183,31 @@ def derenzo_contrast(img, x_grid, y_grid, x_peaks_itp, y_peaks_itp, radii, dista
     if return_profiles:
         return distances, profiles, x_peaks_itp, y_peaks_itp
 
+    # radii_inserts = np.concatenate(radii_inserts)
+    # offsets_inserts = np.concatenate(offsets_inserts)
+    # bin_edges = np.arange(0, 60 + 1, 4)
+    # bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
+    # idx = np.digitize(radii_inserts, bins=bin_edges) - 1
+    # counts = np.bincount(idx, minlength=bin_centers.size)
+    # profile = np.bincount(idx, weights=offsets_inserts, minlength=bin_centers.size)
+    # profile[counts > 0] /= counts[counts > 0]
+    #
+    # # h, _ = np.histogram(offsets_inserts, bins=)
+    #
+    # np.save('/home/martin/PycharmProjects/J-PET_Python_tools/Derenzo_phantom/Attenuation/bin_centers.npy', bin_centers)
+    # np.save('/home/martin/PycharmProjects/J-PET_Python_tools/Derenzo_phantom/Attenuation/profile_without_phantom.npy', profile)
+    # # np.save('/home/martin/PycharmProjects/J-PET_Python_tools/Derenzo_phantom/Attenuation/profile_with_phantom.npy', profile)
+    #
+    # plt.rcParams.update({'font.size': 16})
+    # fig, ax = plt.subplots()
+    # ax.scatter(bin_centers, profile / profile[-1])
+    # ax.set_xlim(bin_edges[0], bin_edges[-1])
+    # ax.set_ylim(0, 1.1)
+    # plt.show()
+
+    if return_separately:
+        return wave_numbers, contrast_values, contrast_errors
+
     # Concatenate list to numpy array
     wave_numbers = np.concatenate(wave_numbers).flatten()
     contrast_values = np.concatenate(contrast_values)
@@ -171,7 +220,7 @@ def derenzo_contrast(img, x_grid, y_grid, x_peaks_itp, y_peaks_itp, radii, dista
     contrast_errors = contrast_errors[idx_sort]
 
     if apply_correction:
-        contrast_values /= np.interp(wave_numbers, correction_wave_numbers, correction_factors)
+        contrast_values /= np.interp(wave_numbers, k_corr, f_corr)
 
     return wave_numbers, contrast_values, contrast_errors
 
@@ -182,10 +231,10 @@ def show_derenzo_interpolation(x_grid, y_grid, img, x_peaks_itp, y_peaks_itp, ra
     ax0.plot(x_peaks_itp, y_peaks_itp, color='tab:orange')
     ax0.plot([x_peaks_itp[0], x_peaks_itp[-1]], [y_peaks_itp[0], y_peaks_itp[-1]], marker='.', markersize=4, color='tab:orange')
     cax = make_axes_locatable(ax0).append_axes('right', size='5%', pad=0.05)
-    fig.colorbar(im, cax=cax, orientation='vertical')
+    c_bar = fig.colorbar(im, cax=cax, orientation='vertical')
+    c_bar.ax.ticklabel_format(style='sci', axis='y', scilimits=(0, 0))
     ax0.set_xlabel(r'$x$ [mm]')
     ax0.set_ylabel(r'$y$ [mm]')
-
     return ax1
 
 
@@ -251,6 +300,7 @@ def fourier_series(x, y, highest_order, ax=False):
         # ax.plot(x, np.mean(sine_expansion, axis=1), label='Mean FSS', linestyle='--', color='tab:red', linewidth=2)
         ax.set_xlim(x[0], x[-1])
         ax.set_ylim(bottom=0)
+        ax.ticklabel_format(style='sci', axis='y', scilimits=(0, 0))
         # ax.set_xlabel(r'$\ell$ [mm]')
         ax.set_xlabel(r'$s$ [mm]')
         ax.set_ylabel('Image intensity')

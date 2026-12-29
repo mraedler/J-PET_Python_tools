@@ -18,7 +18,8 @@ def main():
     # Additional parameters
     # z_shift = -815.0  # mm (previous version)
     # z_shift = 755.0  # mm (inside the brain insert)
-    z_shift = -755.0  # mm (on the opposite side of the brian insert)
+    # z_shift = -755.0  # mm (on the opposite side of the brian insert)
+    z_shift = 0.0  # mm
 
     insert_length = 50.0  # mm
     phantom_length = insert_length + 20.  # mm
@@ -27,7 +28,8 @@ def main():
     colors = np.array(['white', 'green', 'blue', 'cyan', 'magenta', 'yellow'])
 
     # mac_file = open('/home/martin/J-PET/Gate_mac_9.4/New_TB_J-PET_Brain/Phantoms/Derenzo_Cox_3.mac', 'w')
-    mac_file = open('/home/martin/J-PET/Gate_mac_9.4/New_TB_J-PET_Brain/Phantoms/Derenzo_Cox_3_outside.mac', 'w')
+    # mac_file = open('/home/martin/J-PET/Gate_mac_9.4/New_TB_J-PET_Brain/Phantoms/Derenzo_Cox_3_outside.mac', 'w')
+    mac_file = open('/home/martin/J-PET/Gate_mac_9.4.2/GE_Discovery_MI/4-ring/Phantoms/Derenzo_Cox_3_centered.mac', 'w')
 
     mac_file.write('#=====================================================\n'
                    '#   PYTHON GENERATED GATE CODE FOR THE CONSTRUCTION\n'
