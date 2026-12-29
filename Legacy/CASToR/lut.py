@@ -40,7 +40,12 @@ def main():
     # lut = read_binary_lut('/home/martin/J-PET/CASToR/castor/config/scanner/TB_JPET_6th_gen_7_rings_gap_2cm_Brain_2.lut')
     # lut = read_binary_lut('/home/martin/J-PET/CASToR/castor/config/scanner/TB_JPET_6th_gen_7_rings_gap_2cm_axial_6mm_Brain.lut')
     # lut = read_binary_lut('/home/martin/J-PET/CASToR/castor/config/scanner/TB_JPET_6th_gen_7_rings_gap_2cm_axial_10mm_Brain.lut')
-    lut = read_lut_binary('TB_J-PET_7th_gen.lut')
+    # lut = read_lut_binary('TB_J-PET_7th_gen.lut')
+    lut = read_lut_binary('/home/martin/J-PET/CASToR/castor/config/scanner/GE_Discovery_MI.lut')
+
+    # rr = lut['Posx'] ** 2 + lut['Posy'] ** 2
+    # print(rr[rr > 0].size)
+    # sys.exit()
 
     visualize_lut_entries(lut)
 
@@ -266,6 +271,9 @@ def visualize_lut_entries(lut):
     # print(z_slices)
     # sys.exit()
 
+    # print(z_slices)
+    # sys.exit()
+
     pos_x, pos_y, orv_x, orv_y = [], [], [], []
     n_elem = np.zeros((z_slices.size,), dtype=int)
 
@@ -280,8 +288,12 @@ def visualize_lut_entries(lut):
         orv_x.append(lut['OrVx'][logical_index])
         orv_y.append(lut['OrVy'][logical_index])
 
+
+
     # Categorize by count
     c = np.unique(n_elem)
+    print(c)
+    # sys.exit()
     # c = np.flip(c)
 
     plt.rcParams.update({'font.size': 16})
@@ -292,7 +304,7 @@ def visualize_lut_entries(lut):
         # ax0.plot(z_slices[idx_c], z_slices[idx_c], 'x-')
         ax0.quiver(pos_x[idx_c[0]], pos_y[idx_c[0]], orv_x[idx_c[0]], orv_y[idx_c[0]], angles='xy', scale_units='xy', scale=1 / 20, color=colors[ii])
 
-        for jj in range(0, idx_c.size, 10):
+        for jj in range(0, idx_c.size, 1):
             ax1.quiver(np.ones(pos_y[idx_c[jj]].shape) * z_slices[idx_c[jj]], pos_y[idx_c[jj]],
                        np.zeros(pos_y[idx_c[jj]].shape), orv_y[idx_c[jj]], angles='xy', scale_units='xy', scale=1 / 20, color=colors[ii])
 

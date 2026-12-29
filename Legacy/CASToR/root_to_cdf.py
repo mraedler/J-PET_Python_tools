@@ -16,7 +16,8 @@ from matplotlib.colors import LogNorm
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 
 # Auxiliary functions
-from CASToR.lut import read_lut_binary
+# from CASToR.lut import read_lut_binary
+from CASToR.analyze_coincidences import read_lut_binary
 from CASToR.utilities import get_gantry_filter, get_true_filter
 # sys.path.append('../')
 from data_structures import load_or_convert_to_structured_array
