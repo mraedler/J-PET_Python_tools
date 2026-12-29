@@ -1,0 +1,3 @@
+forward_projection_all.npy
+forward_projection_none_10.npy
+!.gitignore
