@@ -18,19 +18,25 @@ from write_interfile import write_sensitivity_map
 
 
 def main():
-    # gantry = 'Comb.'
+    # gantry = 'ALL'
     # gantry = 'TB-TB'
     # gantry = 'TB-BI'
     gantry = 'BI-BI'
 
     root_file_paths = glob('/home/martin/J-PET/ROOT/Output/Sensitivity_brain_insert_4_18/*/' + gantry + '_8_8_10.root')
     n_runs = len(root_file_paths)  # Simulating each 10 000 seconds of a 1 MBq source
+    print(n_runs)
 
     root_file = open_root(root_file_paths[0])
     _, x_edges, y_edges, z_edges = root_file['TH3'].to_numpy()
+    x_centers = (x_edges[:-1] + x_edges[1:]) / 2
+    y_centers = (y_edges[:-1] + y_edges[1:]) / 2
+    z_centers = (z_edges[:-1] + z_edges[1:]) / 2
+    x_mesh, y_mesh, z_mesh = np.meshgrid(x_centers, y_centers, z_centers, indexing='ij')
     arr_acc = np.zeros((x_edges.size - 1, y_edges.size - 1, z_edges.size - 1))
 
     maximum_voxel_count = estimate_maximum_voxel_count(x_edges, y_edges, z_edges, n_runs)
+    print(maximum_voxel_count)
 
     for ii in range(0, len(root_file_paths)):
         root_file = open_root(root_file_paths[ii])
@@ -42,6 +48,41 @@ def main():
     arr_acc /= maximum_voxel_count
 
     vis_3d(arr_acc)
+
+    arr_acc_cut = arr_acc.copy()
+    rho_mesh = np.sqrt(x_mesh ** 2 + y_mesh ** 2)
+
+    print(rho_mesh.shape)
+
+    arr_acc_cut[rho_mesh < 25] = np.nan
+    arr_acc_cut[rho_mesh > 60] = np.nan
+    arr_acc_cut[np.abs(z_mesh - 750) > 25] = np.nan
+
+    mu = np.nanmean(arr_acc_cut)
+    sigma = np.nanstd(arr_acc_cut)
+
+    print(sigma / mu)
+
+    bin_edges = np.linspace(mu - 3 * sigma, mu + 3 * sigma, 100)
+
+    h, _ = np.histogram(arr_acc_cut[~np.isnan(arr_acc_cut)], bins=bin_edges)
+
+    fig, ax = plt.subplots()
+    ax.stairs(h, edges=bin_edges)
+    y_lim = ax.get_ylim()
+    ax.plot([mu, mu], y_lim, color='k')
+    ax.plot([mu - sigma, mu - sigma], y_lim, linestyle='--', color='k')
+    ax.plot([mu + sigma, mu + sigma], y_lim, linestyle='--', color='k')
+    ax.set_ylim(y_lim)
+    plt.show()
+
+    vis_3d(arr_acc_cut)
+
+    plot_radial_profiles(x_edges, y_edges, z_edges, arr_acc)
+
+
+    sys.exit()
+
 
     inside_circle = intersects_with_circle(x_edges, y_edges, (0., 0.), 144.)
     red_img = np.ones((x_edges.size - 1, y_edges.size - 1, 3)) * np.array([1, 0, 0], ndmin=3)
@@ -55,16 +96,16 @@ def main():
     #                       '/home/martin/J-PET/CASToR_RECONS/SENS_MAPS/Brain_insert_4_18/',
     #                       gantry, 'PET_7th_gen_brain_insert_dz_1_mm')
 
-    write_sensitivity_map(x_edges, y_edges, z_edges, mask,
-                          '/home/martin/J-PET/CASToR_RECONS/MASKS/',
-                          'Brain_insert', 'PET_7th_gen_brain_insert_dz_1_mm')
+    # write_sensitivity_map(x_edges, y_edges, z_edges, mask,
+    #                       '/home/martin/J-PET/CASToR_RECONS/MASKS/',
+    #                       'Brain_insert', 'PET_7th_gen_brain_insert_dz_1_mm')
 
-    sys.exit()
+    # sys.exit()
 
     arr_acc_slice = arr_acc[:, :, int(arr_acc.shape[2] / 2)]
     # arr_acc_slice = arr_acc[:, :, -1]
 
-    # plot_radial_profiles(x_edges, y_edges, z_edges, arr_acc)
+
 
     # vis_3d(arr_acc, spacing=[1, 1, 1])
     fig, ax = plt.subplots()

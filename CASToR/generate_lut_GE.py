@@ -62,6 +62,7 @@ def get_ge_discovery_mi_parameters(fltnblut, intnblut):
 
     # Submodule
     n_submodule_lat = intnblut(4)
+    # n_submodule_lat = intnblut(1)
     delta_submodule_lat = fltnblut(16.125)  # [mm]
 
     # Crystal
@@ -151,10 +152,10 @@ def generate_lut(fltnblut, intnblut,
 
     # Visualization
     visualize_lut_entries(lut, np.array(n_elements))
-    sys.exit()
+    # sys.exit()
 
     # Save as binary file
-    # open(scanner_name + '.lut', 'wb').write(lut.tobytes())
+    open(scanner_name + '.lut', 'wb').write(lut.tobytes())
 
     # Write the header file
     generate_hscan_file(scanner_name, description, lut.size, 1, np.array(n_elements, ndmin=1),
@@ -211,7 +212,7 @@ def visualize_lut_entries(lut, n_elements_per_layer):
                    or_vx[idx == 0], or_vy[idx == 0], angles='xy', scale_units='xy', scale=1 / 20, color=colors[ii])
 
         # In the y-z plane, plot every 10-th slice
-        for jj in range(0, z_slices.size, 10):
+        for jj in range(0, z_slices.size, 1):
             ax1.quiver(pos_z[idx == jj], pos_y[idx == jj],
                        or_vz[idx == jj], or_vy[idx == jj], angles='xy', scale_units='xy', scale=1 / 20, color=colors[ii])
 

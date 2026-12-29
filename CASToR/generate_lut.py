@@ -40,11 +40,16 @@ def main():
     # (radius, axial_offset, delta_rings, n_rings, n_angles, n_lat, n_zed, delta_rad, delta_lat, delta_zed, depth, transaxial, axial) = get_brain_insert_12_parameters_whr_4_18_1(
     #     radius, axial_offset, delta_rings, n_rings, n_angles, n_lat, n_zed, delta_rad, delta_lat, delta_zed, depth, transaxial, axial, fltnblut, intnblut)
 
+    # # Brain insert
+    # (radius, axial_offset, delta_rings, n_rings, n_angles, n_lat, n_zed, delta_rad, delta_lat, delta_zed, depth, transaxial, axial) = get_brain_insert_12_parameters_whr_6_30_1(
+    #     radius, axial_offset, delta_rings, n_rings, n_angles, n_lat, n_zed, delta_rad, delta_lat, delta_zed, depth, transaxial, axial, fltnblut, intnblut)
+
     # Brain insert
-    (radius, axial_offset, delta_rings, n_rings, n_angles, n_lat, n_zed, delta_rad, delta_lat, delta_zed, depth, transaxial, axial) = get_brain_insert_12_parameters_whr_6_30_1(
+    (radius, axial_offset, delta_rings, n_rings, n_angles, n_lat, n_zed, delta_rad, delta_lat, delta_zed, depth, transaxial, axial) = get_brain_insert_48_parameters_whr_1_18_1(
         radius, axial_offset, delta_rings, n_rings, n_angles, n_lat, n_zed, delta_rad, delta_lat, delta_zed, depth, transaxial, axial, fltnblut, intnblut)
 
-    scanner_name = 'TB_J-PET_7th_gen_brain_insert_WHR_6_30_1_mm'
+    # scanner_name = 'TB_J-PET_7th_gen_brain_insert_WHR_6_30_1_mm'
+    scanner_name = 'TB_J-PET_7th_gen_brain_insert_WHR_1_18_1_mm'
     description = ('Two rings with each 33 cm, three rings with each 60 cm axial length, and a brain insert. '
                    'Z binning reduced to 1 mm for more accurate blurring.')
 
@@ -185,6 +190,25 @@ def get_brain_insert_12_parameters_whr_6_30_1(radius, axial_offset, delta_rings,
     delta_zed.append(np.array([1., 1.], dtype=fltnblut))  # [mm]
     depth.append(np.array([30., 30.], dtype=fltnblut))  # [mm]
     transaxial.append(np.array([6., 6.], dtype=fltnblut))  # [mm]
+    axial.append(np.array([1., 1.], dtype=fltnblut))  # [mm]
+
+    return radius, axial_offset, delta_rings, n_rings, n_angles, n_lat, n_zed, delta_rad, delta_lat, delta_zed, depth, transaxial, axial
+
+
+def get_brain_insert_48_parameters_whr_1_18_1(radius, axial_offset, delta_rings, n_rings, n_angles, n_lat, n_zed,
+                                              delta_rad, delta_lat, delta_zed, depth, transaxial, axial, fltnblut, intnblut):
+    radius.append(fltnblut(164.6))  # [mm]
+    axial_offset.append(fltnblut(755.))  # [mm]
+    delta_rings.append(fltnblut(0.))  # [mm]
+    n_rings.append(intnblut(1))
+    n_angles.append(intnblut(48))
+    n_lat.append(np.array([16, 16], dtype=intnblut))
+    n_zed.append(np.array([330, 330], dtype=intnblut))
+    delta_rad.append(np.array([-11.3, 11.3], dtype=fltnblut))  # [mm]
+    delta_lat.append(np.array([1.1, 1.1], dtype=fltnblut))  # [mm]
+    delta_zed.append(np.array([1., 1.], dtype=fltnblut))  # [mm]
+    depth.append(np.array([18., 18.], dtype=fltnblut))  # [mm]
+    transaxial.append(np.array([1., 1.], dtype=fltnblut))  # [mm]
     axial.append(np.array([1., 1.], dtype=fltnblut))  # [mm]
 
     return radius, axial_offset, delta_rings, n_rings, n_angles, n_lat, n_zed, delta_rad, delta_lat, delta_zed, depth, transaxial, axial

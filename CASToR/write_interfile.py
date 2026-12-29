@@ -40,7 +40,7 @@ def write_sensitivity_map(x_edges, y_edges, z_edges, sensitivity_map, output_pat
     return 0
 
 
-def write_interfile_header(output_path, name, scanner, dims, voxel_sizes, offset):
+def write_interfile_header(output_path, name, scanner, dims, voxel_sizes, offset, num_bytes=4):
     hdr_file = open(output_path + name + '.hdr', 'w')
     hdr_file.write('!INTERFILE :=\n')
     hdr_file.write('!imaging modality := PET\n')
@@ -67,8 +67,12 @@ def write_interfile_header(output_path, name, scanner, dims, voxel_sizes, offset
     hdr_file.write('number of dimensions := %d\n' % dims.size)
     for ii in range(dims.size):
         hdr_file.write('!matrix size [%d] := %d\n' % (ii + 1, dims[ii]))
-    hdr_file.write('!number format := short float\n')
-    hdr_file.write('!number of bytes per pixel := 4\n')
+    if num_bytes == 4:
+        hdr_file.write('!number format := short float\n')
+        hdr_file.write('!number of bytes per pixel := 4\n')
+    elif num_bytes == 8:
+        hdr_file.write('!number format := long float\n')
+        hdr_file.write('!number of bytes per pixel := 8\n')
     for ii in range(voxel_sizes.size):
         hdr_file.write('scaling factor (mm/pixel) [%d] := %1.2f\n' % (ii + 1, voxel_sizes[ii]))
     for ii in range(dims.size):
@@ -96,10 +100,13 @@ def write_interfile_header(output_path, name, scanner, dims, voxel_sizes, offset
     return
 
 
-def write_interfile_binary(volumetric_data, output_path, name):
+def write_interfile_binary(volumetric_data, output_path, name, num_bytes=4):
     binary_file_path = output_path + name + '.img'
     binary_file = open(binary_file_path, 'wb')
-    binary_file.write(volumetric_data.astype(np.float32).flatten(order='F').tobytes())
+    if num_bytes == 4:
+        binary_file.write(volumetric_data.astype(np.float32).flatten(order='F').tobytes())
+    elif num_bytes == 8:
+        binary_file.write(volumetric_data.astype(np.float64).flatten(order='F').tobytes())
     binary_file.close()
     return 0
 

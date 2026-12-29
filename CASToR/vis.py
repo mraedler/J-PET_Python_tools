@@ -24,8 +24,8 @@ def vis_3d(img, spacing=None, transpose=False, axis=-1):
     ax.set_label('main')
     fig_text = fig.text(0.02, 0.02, 'Scroll step: 1')
     im = ax.imshow(img[:, :, idx_initial].T, origin='lower')
-    # im = ax.imshow(img[:, :, idx_initial].T, origin='lower', vmin=0)
-    # im = ax.imshow(img[:, :, idx_initial].T, origin='lower', norm=LogNorm(vmin=1e-8, vmax=1e-4))
+    # im = ax.imshow(img[:, :, idx_initial].T, origin='lower', vmin=-1e-3, vmax=1e-3)
+    # im = ax.imshow(img[:, :, idx_initial].T, origin='lower', norm=LogNorm(vmin=1e-20, vmax=1e-3))
 
     if spacing is None:
         ax.set_aspect('auto')
