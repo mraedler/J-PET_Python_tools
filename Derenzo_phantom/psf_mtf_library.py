@@ -8,7 +8,7 @@ import sys
 import numpy as np
 from os.path import dirname
 from scipy.optimize import root_scalar
-from scipy.special import erf, lambertw, jv, struve
+from scipy.special import erf, lambertw, jv, struve, factorial
 from scipy.integrate import cumulative_trapezoid, cumulative_simpson
 from tqdm import tqdm
 import matplotlib.pyplot as plt
@@ -33,6 +33,15 @@ def get_mtf(model='gaussian'):
         p0 = [1., 0.5]
         lower_bounds = [0., 0.]
         upper_bounds = [np.inf, 1.]
+
+    elif model == 'hermite-gaussian_2':
+
+        def mtf_model(k, sigma, alpha):
+            return mtf_hermite_gaussian_2(k, sigma, alpha)
+
+        p0 = [2., 1.]
+        lower_bounds = [0., 0.]
+        upper_bounds = [np.inf, np.inf]
 
     elif model == 'lorentzian-raised':
         def mtf_model(k, k_one_half, n):
@@ -87,6 +96,19 @@ def get_mtf(model='gaussian'):
 def mtf_hermite_gaussian(k, sigma, alpha):
     argument = k ** 2 * sigma ** 2 / 2
     return np.exp(- argument) * (1 - alpha * (- argument))
+
+
+def mtf_hermite_gaussian_2(k, sigma, alpha):
+    k_bar_squared = k ** 2 * sigma ** 2 / 2
+
+    m = np.floor(alpha).astype(int)
+    n_sum = np.arange(m)
+    # print(n_sum)
+    sum_0 = np.sum(k_bar_squared[:, np.newaxis] ** (n_sum) / factorial(n_sum), axis=1)
+    sum_0 += (alpha - m) * k_bar_squared ** m / factorial(m)
+    mtf2 = np.exp(-k_bar_squared) * sum_0
+
+    return mtf2
 
 
 def psf_hermite_gaussian_1d(x, sigma, alpha):
@@ -391,13 +413,13 @@ def visualize_hermite_gaussian():
     # ax0.text(2, 0.5, r'$\sigma = 1$ mm')
     ax0.set_xlim(x[0], x[-1])
     ax0.set_xlabel(r'$x$ [mm]')
-    ax0.set_title(r'$\mathrm{PSF}(x)$')
+    ax0.set_title(r'(a) $\mathrm{PSF}_\mathrm{HG}^{(1)}(x)$')
 
     # ax1.text(3, 0.75, r'$\sigma = 1$ mm')
     ax1.set_xlim(k[0], k[-1])
-    ax1.set_xlabel(r'$k$ [1/mm]')
+    ax1.set_xlabel(r'$k$ [mm$^{-1}$]')
     ax1.set_xticks(np.arange(5))
-    ax1.set_title(r'$\mathrm{MTF}(k)$')
+    ax1.set_title(r'(b) $\mathrm{MTF}_\mathrm{HG}^{(1)}(k)$')
     plt.show()
 
     return 0
@@ -427,12 +449,12 @@ def visualize_plateau_polynomial():
     ax0.set_xlim(x[0], x[-1])
     ax0.set_xticks([-8, -4, 0, 4, 8])
     ax0.set_xlabel(r'$x$ [mm]')
-    ax0.set_title(r'$\mathrm{PSF}(x)$')
+    ax0.set_title(r'$\mathrm{PSF}_\mathrm{PP}(x)$')
 
     ax1.set_xlim(k[0], k[-1])
-    ax1.set_xlabel(r'$k$ [1/mm]')
+    ax1.set_xlabel(r'$k$ [mm$^{-1}$]')
     ax1.set_xticks(np.arange(5))
-    ax1.set_title(r'$\mathrm{MTF}(k)$')
+    ax1.set_title(r'$\mathrm{MTF}_\mathrm{PP}(k)$')
     plt.show()
 
     return 0
@@ -474,7 +496,8 @@ def get_percentile(x, y, psf, p, plot_cdf=False):
 
 if __name__ == '__main__':
     # visualize_hermite_gaussian()
-    # visualize_plateau_polynomial()
+    visualize_plateau_polynomial()
+    sys.exit()
 
     # alpha_samples = np.linspace(0, 1, 1001)
     # np.save(dirname(__file__) + '/FWHM_samples/alpha_samples.npy', alpha_samples)

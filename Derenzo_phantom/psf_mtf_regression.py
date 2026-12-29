@@ -13,6 +13,7 @@ from scipy.optimize import curve_fit, minimize
 from scipy.integrate import cumulative_trapezoid
 from skimage.metrics import normalized_root_mse, normalized_mutual_information
 from tqdm import trange
+from matplotlib.widgets import Slider
 
 # Auxiliary functions
 from Derenzo_phantom.psf_mtf_library import get_mtf, psf_hermite_gaussian_2d, psf_plateau_polynomial_2d
@@ -58,6 +59,48 @@ def fit_mtf(wave_numbers, contrast_values, contrast_errors, model='hermite-gauss
     p_err = np.sqrt(np.diag(p_cov))
 
     return lambda k: fit_function(k, *p_opt), p_opt, p_err
+
+
+def adjust_mtf(wave_numbers, contrast_values, contrast_errors, model='hermite-gaussian'):
+    p0, lower_bounds, upper_bounds, mtf_model = get_mtf(model)
+
+    k_samples = np.linspace(0, 10, 1000)
+
+    fig, ax = plt.subplots()
+    ax.errorbar(wave_numbers, contrast_values, yerr=contrast_errors, fmt='.', capsize=3)
+    p, = ax.plot(k_samples, mtf_model(k_samples, *p0))
+    ax.set_xlim(0, 10)
+
+    x, y, w, h = ax.get_position().bounds
+
+    n_param = len(p0)
+    slider_height = 0.03
+    slider_separation = 0.15
+    slider_width = (w - (n_param - 1) * slider_separation) / n_param
+    sliders = []
+
+    for ii in range(n_param):
+        slider_ax = fig.add_axes([x + ii * (slider_width + slider_separation), y + h + slider_height, slider_width, slider_height])
+        # if lower_bounds[ii] == -np.inf:
+        #     val_min = p0[ii] / 10
+        # else:
+        #     val_min = lower_bounds[ii]
+        sliders.append(Slider(slider_ax, label=r'$p_%d$' % ii, valmin=0, valmax=1, valinit=.5))
+
+    # for ii in range(n_param):
+    def update_slider_1(value):
+        p.set_ydata(mtf_model(k_samples, value, sliders[1].val))
+
+    sliders[0].on_changed(update_slider_1)
+
+    def update_slider_2(value):
+        p.set_ydata(mtf_model(k_samples, sliders[0].val, value))
+
+    sliders[1].on_changed(update_slider_2)
+
+    plt.show()
+
+    return 0
 
 
 def fit_psf_2d(x_grid_psf, y_grid_psf, img_recon, img_derenzo, model='hermite-gaussian', amplitude=False, show_convergence=False):
@@ -170,6 +213,11 @@ def blur_ground_truth(x_grid_psf, y_grid_psf, img_ground_truth, model, params, n
     point_spread_function, _, _ = numerical_kernel_integral(x_grid_psf[n_cut:-n_cut or None],
                                                             y_grid_psf[n_cut:-n_cut or None],
                                                             pdf_function=pdf_function)
+
+    # print(np.sum(point_spread_function))
+    # fig, ax = plt.subplots()
+    # ax.imshow(point_spread_function.T, origin='lower')
+    # plt.show()
 
     # point_spread_function[point_spread_function < 0] = 0
     # point_spread_function /= point_spread_function.sum()
