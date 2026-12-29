@@ -1,12 +1,13 @@
 """
 
 """
+# Python libraries
 import sys
 import numpy as np
 import matplotlib.pyplot as plt
 
 # Auxiliary functions
-from theoretical_expectation_inside_outside import load_thnd
+from load_root_hist import load_thnd
 
 
 def main():

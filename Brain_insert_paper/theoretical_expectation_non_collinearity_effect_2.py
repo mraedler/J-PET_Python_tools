@@ -9,7 +9,7 @@ from matplotlib.gridspec import GridSpec
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 
 # Auxiliary functions
-from theoretical_expectation_inside_outside import load_thnd
+from load_root_hist import load_thnd
 
 
 def main():
